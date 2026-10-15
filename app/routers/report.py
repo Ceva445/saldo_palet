@@ -10,6 +10,7 @@ from app.database.session import get_session
 from app.dependencies import require_permission
 from app.models.user import User
 from app.repositories.supplier_repo import SupplierRepository
+from app.schemas.report import AddedTransaction
 from app.services.report_service import ReportService
 from app.utils.excel import XLSX_MIME, build_xlsx
 
@@ -82,3 +83,13 @@ async def saldo(
     report_name = "Saldo_zakres" if (start and end) else "Saldo"
     filename = _filename(report_name, await _supplier_name(session, supplier_uuid))
     return _xlsx_response(sheet, headers, rows, filename)
+
+
+@router.get("/transactions", response_model=list[AddedTransaction])
+async def transactions_added_on(
+    added_on: date,
+    session: AsyncSession = Depends(get_session),
+    _: User = Depends(require_permission("reports")),
+):
+    """The transactions entered on a day, read-only (MONOLIT takes them daily)."""
+    return await ReportService(session).added_on(added_on)

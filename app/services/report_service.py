@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from uuid import UUID
 
 from sqlalchemy import case, func, select
@@ -10,6 +10,7 @@ from app.models.supplier import Supplier
 from app.models.transaction import Transaction, TransactionType
 from app.models.unit import Unit
 from app.models.user import User
+from app.schemas.report import AddedTransaction
 
 OPERATION_LABELS = {
     TransactionType.RECEIPT.value: "IN",
@@ -52,6 +53,33 @@ class ReportService:
 
     def __init__(self, session: AsyncSession):
         self.session = session
+
+    async def added_on(self, day: date) -> list[AddedTransaction]:
+        """Every transaction entered on a day (by "Data_dodania"), all areas."""
+        t = Transaction
+        query = (
+            select(
+                t.uuid, t.created_at, t.operation_date, t.type, t.quantity,
+                Unit.name, Area.name, Supplier.name,
+            )
+            .join(Supplier, t.supplier_uuid == Supplier.uuid)
+            .join(Area, t.area_uuid == Area.uuid)
+            .join(Unit, t.unit_uuid == Unit.uuid)
+            .where(
+                t.created_at >= datetime.combine(day, time()),
+                t.created_at < datetime.combine(day + timedelta(days=1), time()),
+            )
+            .order_by(t.created_at)
+        )
+        return [
+            AddedTransaction(
+                uuid=uuid, created_at=created_at, operation_date=op_date,
+                type=getattr(op_type, "value", op_type), quantity=qty,
+                unit=unit, area=area, supplier=supplier,
+            )
+            for uuid, created_at, op_date, op_type, qty, unit, area, supplier
+            in (await self.session.execute(query)).all()
+        ]
 
     async def booking_history(
         self,

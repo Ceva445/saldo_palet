@@ -1,5 +1,6 @@
 # tests/test_reports.py
 import re
+from datetime import timedelta
 from io import BytesIO
 from uuid import uuid4
 
@@ -15,6 +16,7 @@ from app.repositories.unit_repo import UnitRepository
 from app.repositories.user_repo import UserRepository
 from app.repositories.role_repo import RoleRepository
 from app.services.transaction_service import TransactionService
+from app.core.timeutils import local_now
 
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -139,3 +141,41 @@ class TestReportsAPI:
         app.dependency_overrides[get_current_user] = lambda: make_user("nobody")
         res = await client.get("/reports/saldo")
         assert res.status_code == 403
+
+
+class TestTransactionsAddedOn:
+    """GET /reports/transactions: what MONOLIT reads each day."""
+
+    @pytest.mark.asyncio
+    async def test_the_days_transactions(self, client, session):
+        await _seed(session)
+        today = local_now().date()
+
+        res = await client.get(f"/reports/transactions?added_on={today}")
+        earlier = await client.get(
+            f"/reports/transactions?added_on={today - timedelta(days=1)}"
+        )
+
+        assert res.status_code == 200
+        rows = res.json()
+        assert sorted((r["type"], r["quantity"]) for r in rows) == [
+            ("ISSUE", 3),
+            ("RECEIPT", 10),
+        ]
+        assert {r["operation_date"] for r in rows} == {today.isoformat()}
+        assert all(r["unit"] and r["area"] and r["supplier"] for r in rows)
+        assert earlier.json() == []
+
+    @pytest.mark.asyncio
+    async def test_a_viewer_reads_them(self, client, session):
+        app.dependency_overrides[get_current_user] = lambda: make_user("viewer")
+
+        res = await client.get(f"/reports/transactions?added_on={local_now().date()}")
+
+        assert res.status_code == 200
+
+    @pytest.mark.asyncio
+    async def test_the_day_is_required(self, client, session):
+        res = await client.get("/reports/transactions")
+
+        assert res.status_code == 422
