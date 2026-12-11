@@ -30,6 +30,50 @@
 </section>
 {% endmacro %}
 
+{% macro batch_form(prefix, title, module, type, button) %}
+<section>
+    <h2>{{ title }}</h2>
+    <fieldset data-module="{{ module }}" data-batch="{{ prefix }}">
+        <div class="fields-row">
+            <div class="field field-date"><label>Data</label><input type="date" class="tx-date" id="{{ prefix }}-date" /></div>
+            {{ combo_field(prefix, "area", "Obszar") }}
+            {{ combo_field(prefix, "supplier", "Dostawca") }}
+        </div>
+        <div class="unit-lines">
+            <div class="fields-row unit-head">
+                <div class="field"><label>Jednostka</label></div>
+                <div class="field"><label>Liczba sztuk</label></div>
+                <div class="field"><label>Komentarz</label></div>
+                <div class="line-action"></div>
+            </div>
+            {% for unit in standard_units %}
+            <div class="fields-row unit-line" data-unit-name="{{ unit }}">
+                <div class="field"><input class="ro unit-fixed" value="{{ unit }}" readonly tabindex="-1" /></div>
+                <div class="field"><input class="line-qty" type="number" min="1" /></div>
+                <div class="field"><input class="line-comment" /></div>
+                <div class="line-action"></div>
+            </div>
+            {% endfor %}
+            <div class="fields-row unit-line" data-unit-other="0">
+                <div class="field combo">
+                    <input class="combo-input" id="{{ prefix }}-other-0-input" autocomplete="off" placeholder="Inne — szukaj…" />
+                    <input type="hidden" class="other-unit" id="{{ prefix }}-other-0" />
+                    <div class="combo-menu hidden" id="{{ prefix }}-other-0-menu"></div>
+                </div>
+                <div class="field"><input class="line-qty" type="number" min="1" /></div>
+                <div class="field"><input class="line-comment" /></div>
+                <div class="line-action">
+                    <button type="button" class="line-btn add-other" data-prefix="{{ prefix }}" title="Dodaj kolejną jednostkę">+</button>
+                </div>
+            </div>
+        </div>
+        <button data-batch-tx="{{ type }}" data-prefix="{{ prefix }}">{{ button }}</button>
+        <div class="lock-note">Brak uprawnień do tej sekcji</div>
+        <div class="msg" id="{{ prefix }}-msg"></div>
+    </fieldset>
+</section>
+{% endmacro %}
+
 {% block body %}
 <header>
     <strong>System ewidencji palet</strong>
@@ -43,8 +87,8 @@
 <main>
     <div class="board">
         <div class="board-left">
-            {{ tx_form("rc", "Przyjęcia", "receipts", "RECEIPT", "DODAJ PRZYJĘCIE (IN)") }}
-            {{ tx_form("rl", "Wydania", "releases", "ISSUE", "DODAJ WYDANIE (OUT)") }}
+            {{ batch_form("rc", "Przyjęcia", "receipts", "RECEIPT", "DODAJ PRZYJĘCIE (IN)") }}
+            {{ batch_form("rl", "Wydania", "releases", "ISSUE", "DODAJ WYDANIE (OUT)") }}
             {{ tx_form("co", "Korekta stanu", "corrections", "CORRECTION", "DODAJ KOREKTĘ", "Korekta sztuk (+/−)", qty_min="") }}
         </div>
 

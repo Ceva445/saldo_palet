@@ -1,4 +1,4 @@
-"""Seed roles and an initial admin user.
+"""Seed roles, an initial admin user and the standard units.
 
 Usage:
     ADMIN_PASSWORD=... python -m scripts.seed_data   # use a chosen password
@@ -13,11 +13,12 @@ import os
 import secrets
 
 from dotenv import load_dotenv
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.database import AsyncSessionLocal
 from app.core.security import hash_password
 from app.models.role import Role
+from app.models.unit import STANDARD_UNITS, Unit
 from app.models.user import User
 
 # Make variables from the .env file visible to os.getenv (shell vars still win).
@@ -32,6 +33,15 @@ ROLES = [
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
 # No hardcoded default: taken from the environment, otherwise generated once.
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
+
+
+async def seed_units(session) -> list[str]:
+    """Add the standard units that are missing (names compared case-insensitively)."""
+    existing = set((await session.execute(select(func.lower(Unit.name)))).scalars())
+    created = [name for name in STANDARD_UNITS if name.lower() not in existing]
+    session.add_all(Unit(name=name) for name in created)
+    await session.flush()
+    return created
 
 
 async def seed() -> None:
@@ -74,6 +84,9 @@ async def seed() -> None:
                 print("Save it now — it will NOT be shown again. Change it after first login.")
         else:
             print(f"Admin user '{ADMIN_USERNAME}' already exists.")
+
+        for name in await seed_units(session):
+            print(f"Created unit '{name}'.")
 
         await session.commit()
 

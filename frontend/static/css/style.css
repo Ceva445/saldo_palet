@@ -61,6 +61,16 @@ main {
 
 input.ro { background: #f1f5f9; color: #475569; }
 
+/* One line per unit in the receipt / release forms. */
+.unit-lines { margin-top: 4px; }
+.unit-lines .unit-line { margin-top: 6px; }
+.unit-lines .unit-head label { margin-bottom: 0; }
+.unit-lines .line-action { flex: 0 0 34px; }
+button.line-btn { margin: 0; width: 34px; padding: 6px 0; font-size: 16px; line-height: 1; }
+button.line-btn.remove-other { background: #64748b; }
+button.line-btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+.unit-line.missing input.unit-fixed { color: #b91c1c; text-decoration: line-through; }
+
 section {
     background: #fff;
     border-radius: 8px;

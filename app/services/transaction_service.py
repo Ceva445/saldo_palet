@@ -74,3 +74,30 @@ class TransactionService:
         await self.session.flush()
 
         return ActionResult()
+
+    async def create_batch(self, data: dict, user_uuid) -> ActionResult:
+        """One transaction per line; the caller commits them together."""
+        if data["type"] not in (TransactionType.RECEIPT, TransactionType.ISSUE):
+            raise BadRequestException("Invalid transaction type")
+
+        units = [line["unit_uuid"] for line in data["lines"]]
+        if len(set(units)) != len(units):
+            raise BadRequestException("Każda jednostka może wystąpić tylko raz")
+        if any(line["quantity"] <= 0 for line in data["lines"]):
+            raise BadRequestException("Liczba sztuk musi być większa od 0")
+
+        for line in data["lines"]:
+            await self.create_transaction(
+                {
+                    "type": data["type"],
+                    "supplier_uuid": data["supplier_uuid"],
+                    "area_uuid": data["area_uuid"],
+                    "unit_uuid": line["unit_uuid"],
+                    "quantity": line["quantity"],
+                    "comment": line.get("comment"),
+                    "date": data.get("date"),
+                },
+                user_uuid,
+            )
+
+        return ActionResult()

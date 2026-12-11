@@ -10,6 +10,7 @@ from fastapi.templating import Jinja2Templates
 from app.core.config import settings
 from app.core.exc import register_exception_handlers
 from app.middleware.logging import log_requests
+from app.models.unit import STANDARD_UNITS
 from app.routers.area import router as area_router
 from app.routers.auth import router as auth_router
 from app.routers.pallet import router as pallet_router
@@ -76,7 +77,9 @@ async def login_page(request: Request):
 
 @app.get("/dashboard")
 async def dashboard_page(request: Request):
-    return templates.TemplateResponse(request, "dashboard.html")
+    return templates.TemplateResponse(
+        request, "dashboard.html", {"standard_units": STANDARD_UNITS}
+    )
 
 
 @app.get("/admin")
