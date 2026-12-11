@@ -26,6 +26,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 
 templates = Jinja2Templates(directory=str(FRONTEND_DIR / "templates"))
+templates.env.globals["env_banner"] = settings.app.ENV_BANNER
 
 
 @asynccontextmanager

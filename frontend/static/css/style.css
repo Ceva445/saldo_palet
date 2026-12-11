@@ -7,6 +7,16 @@ body {
     color: #1f2937;
 }
 
+/* A copy that is not production (ENV_BANNER): a red strip over every page. */
+.env-banner {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    height: 26px; line-height: 26px; text-align: center;
+    background: #c62828; color: #fff;
+    font-size: 12px; font-weight: 600; letter-spacing: .06em;
+}
+body.has-env-banner { padding-top: 26px; }
+body.has-env-banner .login-wrap { min-height: calc(100vh - 26px); }
+
 /* ---------- Login ---------- */
 .login-wrap {
     min-height: 100vh;
