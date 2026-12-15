@@ -25,7 +25,17 @@ logger = logging.getLogger(__name__)
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 
+
+def _asset_version() -> str:
+    """Newest change of any static file: appended to CSS/JS links, so after a
+    deploy browsers (and Cloudflare) fetch the new files instead of cached ones."""
+    static = FRONTEND_DIR / "static"
+    newest = max((p.stat().st_mtime for p in static.rglob("*") if p.is_file()), default=0)
+    return str(int(newest))
+
+
 templates = Jinja2Templates(directory=str(FRONTEND_DIR / "templates"))
+templates.env.globals["asset_version"] = _asset_version()
 templates.env.globals["env_banner"] = settings.app.ENV_BANNER
 
 
